@@ -403,4 +403,54 @@ describe('filesystem', function() {
     });
 
   });
+
+  describe('when writing', function () {
+
+    const entry = data => Cacheism.Data.fromResponse(new Cacheism.Hit('-internal/cache', data));
+    const files = () => fs.readdirSync(path.join(datadir, '-internal'));
+
+    it('should only expose complete entries to overlapping reads', async function () {
+      const values = ['a'.repeat(500_000), 'b'.repeat(250_000)];
+      await cache.store.set(entry(values[0]));
+
+      let writing = true;
+      const write = async () => {
+        try {
+          for (let i = 0; i < 500; i++) {
+            await Promise.all(values.map(value => cache.store.set(entry(value))));
+          }
+        } finally {
+          writing = false;
+        }
+      };
+      const read = async () => {
+        while (writing) {
+          const d = await cache.store.get('-internal/cache');
+          assert.ok(values.includes(d.data), 'read a value that was never written');
+        }
+      };
+
+      await Promise.all([write(), read(), read(), read()]);
+
+      assert.deepStrictEqual(files(), ['cache.json']);
+    });
+
+    it('should reject and leave no extra files when the entry cannot be replaced', async function () {
+      fs.mkdirSync(path.join(datadir, '-internal', 'cache.json'), { recursive: true });
+
+      await assert.rejects(cache.store.set(entry('live')), { code: 'EISDIR' });
+
+      assert.deepStrictEqual(files(), ['cache.json']);
+    });
+
+    it('should accept names up to the filesystem limit', async function () {
+      const cachePath = 'x'.repeat(250);
+
+      await cache.go('-internal', cachePath, Cacheism.Status.onlyFresh, async () => 'live');
+
+      const d = await cache.store.get(`-internal/${cachePath}`);
+      helpers.expectDataHit(d, 'live', d.etag);
+    });
+
+  });
 });

@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
-import { readFile, writeFile, rm } from 'node:fs/promises';
+import { readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { Data } from './common.js';
 import type { Store } from './store-memory.js';
 
@@ -22,8 +23,17 @@ export function createFilesystemStore(config: FilesystemStoreConfig): Store {
 
     async set(data: Data): Promise<void> {
       const filename = path.resolve(config.datadir, `${data.cacheName}.json`);
-      await mkdir(path.dirname(filename));
-      await writeFile(filename, data.stringify(), 'utf8');
+      const dirname = path.dirname(filename);
+      // Not derived from the entry name, which may already be at the filename length limit.
+      const tempname = path.join(dirname, `.${randomUUID()}.tmp`);
+      await mkdir(dirname);
+      try {
+        await writeFile(tempname, data.stringify(), 'utf8');
+        await rename(tempname, filename);
+      } catch (err) {
+        await rm(tempname, { force: true }).catch(() => undefined);
+        throw err;
+      }
     },
 
     async isset(cacheName: string): Promise<boolean> {

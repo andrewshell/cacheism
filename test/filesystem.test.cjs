@@ -438,7 +438,8 @@ describe('filesystem', function() {
     it('should reject and leave no extra files when the entry cannot be replaced', async function () {
       fs.mkdirSync(path.join(datadir, '-internal', 'cache.json'), { recursive: true });
 
-      await assert.rejects(cache.store.set(entry('live')), { code: 'EISDIR' });
+      const code = process.platform === 'win32' ? 'EPERM' : 'EISDIR';
+      await assert.rejects(cache.store.set(entry('live')), { code });
 
       assert.deepStrictEqual(files(), ['cache.json']);
     });

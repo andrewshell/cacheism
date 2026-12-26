@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2](https://github.com/andrewshell/cacheism/compare/v3.0.1...v3.0.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* replace filesystem cache entries reliably on Windows ([ba8b7d7](https://github.com/andrewshell/cacheism/commit/ba8b7d717f0a922f0cea8ab2ae46697ad179a282))
+* write filesystem cache entries atomically ([9d9d893](https://github.com/andrewshell/cacheism/commit/9d9d893830ad5e748363425992b4e6311ebc64ec))
+* write filesystem cache entries atomically ([bb7b94b](https://github.com/andrewshell/cacheism/commit/bb7b94b8e313c14eb841a9a3d14c5be2d2c71d83))
+
 ## [3.0.1](https://github.com/andrewshell/cacheism/compare/v3.0.0...v3.0.1) (2026-06-28)
 
 

@@ -12,11 +12,17 @@ on:
 jobs:
   build:
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
 
     strategy:
       matrix:
+        os: [ubuntu-latest]
         node-version: [20.x, 22.x, 24.x, 25.x]
+        include:
+          - os: windows-latest
+            node-version: 22.x
+          - os: windows-latest
+            node-version: 24.x
         # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
 
     steps:
@@ -33,6 +39,6 @@ jobs:
       uses: actions/upload-artifact@v4
       if: failure()
       with:
-        name: pnpm-logs-${{ matrix.node-version }}
+        name: pnpm-logs-${{ matrix.os }}-${{ matrix.node-version }}
         path: ~/.local/share/pnpm/store
     - run: pnpm test

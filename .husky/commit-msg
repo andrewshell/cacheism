@@ -1,1 +1,10 @@
-pnpm exec commitlint --edit $1
+# release-please reads these prefixes to choose the next version and write the changelog.
+types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+subject=$(grep -vE '^(#|[[:space:]]*$)' "$1" | head -n 1)
+
+if ! printf '%s\n' "$subject" | grep -qE "^(($types)(\([^()]+\))?!?: [^[:space:]]|Merge |Revert \"|(fixup|squash|amend)! )"; then
+  echo "Commit message must look like 'type(scope): description'." >&2
+  echo "Types: $types" >&2
+  echo "Got: $subject" >&2
+  exit 1
+fi

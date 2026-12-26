@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0](https://github.com/andrewshell/cacheism/compare/v3.0.2...v4.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* Node.js 20 is no longer supported. It reached end of life on April 30, 2026.
+
+### Features
+
+* require Node.js 22 or later ([b6e4695](https://github.com/andrewshell/cacheism/commit/b6e4695d2e02b5432a553c47e19cd71720474771))
+
 ## [3.0.2](https://github.com/andrewshell/cacheism/compare/v3.0.1...v3.0.2) (2026-12-26)
 
 

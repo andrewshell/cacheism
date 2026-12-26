@@ -1,6 +1,6 @@
 {
   "name": "@andrewshell/cacheism",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Simple caching library",
   "type": "module",
   "main": "./dist/index.cjs",

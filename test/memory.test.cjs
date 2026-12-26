@@ -458,4 +458,16 @@ describe('memory', function() {
     });
 
   });
+
+  it('unset() should remove only the named entry', async function () {
+    const store = Cacheism.store.memory();
+    await store.set(Cacheism.Data.fromResponse(new Cacheism.Hit('-internal/a', 1)));
+    await store.set(Cacheism.Data.fromResponse(new Cacheism.Hit('-internal/b', 2)));
+
+    await store.unset('-internal/a');
+    await store.unset('-internal/missing');
+
+    assert.strictEqual(await store.isset('-internal/a'), false);
+    assert.strictEqual(await store.isset('-internal/b'), true);
+  });
 });

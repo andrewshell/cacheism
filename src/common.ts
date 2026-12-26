@@ -69,7 +69,7 @@ export class Miss {
 
 interface ParsedData {
   version: number;
-  type: string;
+  type: Type;
   cacheName: string;
   created: string;
   data: unknown;
@@ -182,7 +182,7 @@ export class Data {
     if (parsed.version === 3) {
       return new Data(
         3,
-        parsed.type as Type,
+        parsed.type,
         parsed.cacheName,
         new Date(parsed.created),
         parsed.data,

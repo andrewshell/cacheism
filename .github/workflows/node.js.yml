@@ -40,3 +40,12 @@ jobs:
         name: pnpm-logs-${{ matrix.os }}-${{ matrix.node-version }}
         path: ~/.local/share/pnpm/store
     - run: pnpm test
+    - name: Show coverage
+      shell: bash
+      run: |
+        {
+          echo '### Coverage'
+          echo '```'
+          pnpm exec c8 report --reporter=text
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,5 @@
-const { describe, it, beforeEach, after } = require('node:test');
+const { describe, it, beforeEach, after, mock } = require('node:test');
 const assert = require('assert');
-const mockdate = require('mockdate');
 
 const fs = require('fs');
 const path = require('path');
@@ -73,13 +72,13 @@ describe('filesystem', function() {
     describe('and having existing cache', async function () {
 
       it('should return a Hit (live value) on success', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         const c = await cache.go('-internal', 'cache', Cacheism.Status.onlyFresh, async () => {
           return 'live';
@@ -96,13 +95,13 @@ describe('filesystem', function() {
       });
 
       it('should return a Miss on error', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         let c, d, e;
         for (e = 1; e < 3; e++) {
@@ -167,13 +166,13 @@ describe('filesystem', function() {
     describe('and having existing cache', async function () {
 
       it('should return a Hit (live value) on success', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         const c = await cache.go('-internal', 'cache', Cacheism.Status.cacheOnFail, async () => {
           return 'live';
@@ -190,13 +189,13 @@ describe('filesystem', function() {
       });
 
       it('should return a Hit (cached value) on error', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         let c, d, e;
         for (e = 1; e < 3; e++) {
@@ -261,13 +260,13 @@ describe('filesystem', function() {
     describe('and having existing cache', async function () {
 
       it('should return a Hit (cached value) on success', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         const c = await cache.go('-internal', 'cache', Cacheism.Status.preferCache, async () => {
           return 'live';
@@ -284,13 +283,13 @@ describe('filesystem', function() {
       });
 
       it('should return a Hit (cached value) on error', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         let c, d, e;
         for (e = 1; e < 3; e++) {
@@ -355,13 +354,13 @@ describe('filesystem', function() {
     describe('and having existing cache', async function () {
 
       it('should return a Hit (cached value) on success', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         const c = await cache.go('-internal', 'cache', Cacheism.Status.onlyCache, async () => {
           return 'live';
@@ -378,13 +377,13 @@ describe('filesystem', function() {
       });
 
       it('should return a Hit (cached value) on error', async function () {
-        mockdate.set('2000-11-22');
+        mock.timers.enable({ apis: ['Date'], now: new Date('2000-11-22') });
 
         await cache.store.set(Cacheism.Data.fromResponse(
           new Cacheism.Hit('-internal/cache', 'cached')
         ));
 
-        mockdate.reset();
+        mock.timers.reset();
 
         const c = await cache.go('-internal', 'cache', Cacheism.Status.onlyCache, async () => {
           return 'live';

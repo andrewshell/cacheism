@@ -198,4 +198,41 @@ describe('Data.parse()', function() {
 
   });
 
+  describe('with missing optional values', function () {
+
+    const stored = fields => Cacheism.Data.parse(JSON.stringify({
+      version: 3,
+      cacheName: 'test/cache',
+      created: '2024-01-15T12:00:00.000Z',
+      data: null,
+      error: null,
+      errorTime: null,
+      consecutiveErrors: 0,
+      etag: null,
+      ...fields
+    }));
+
+    it('should generate an etag for a Hit stored without one', function () {
+      const hit = stored({ type: 'Hit', data: 'value' }).response();
+
+      assert.strictEqual(hit.etag, new Cacheism.Hit('test/cache', 'value').etag);
+    });
+
+    it('should return a Miss stored without error details', function () {
+      const miss = stored({ type: 'Miss' }).response();
+
+      assert.ok(miss instanceof Cacheism.Miss);
+      assert.strictEqual(miss.error, '');
+      assert.ok(miss.errorTime instanceof Date);
+    });
+
+  });
+
+  it('response() should reject an unknown version', function () {
+    const data = new Cacheism.Data(
+      4, Cacheism.Type.hit, 'test/cache', new Date(), 'value', null, null, 0, null
+    );
+
+    assert.throws(() => data.response(), { message: 'Unknown cache version number: 4' });
+  });
 });

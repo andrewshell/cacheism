@@ -1,7 +1,8 @@
-const { describe, it, beforeEach, after, mock } = require('node:test');
+const { describe, it, beforeEach, afterEach, after, mock } = require('node:test');
 const assert = require('assert');
 
 const fs = require('fs');
+const fsPromises = require('fs/promises');
 const path = require('path');
 const datadir = path.resolve(__dirname, './cache-filesystem');
 
@@ -450,6 +451,114 @@ describe('filesystem', function() {
 
       const d = await cache.store.get(`-internal/${cachePath}`);
       helpers.expectDataHit(d, 'live', d.etag);
+    });
+
+  });
+
+  it('unset() should remove only the named entry', async function () {
+    await cache.store.set(Cacheism.Data.fromResponse(new Cacheism.Hit('-internal/a', 1)));
+    await cache.store.set(Cacheism.Data.fromResponse(new Cacheism.Hit('-internal/b', 2)));
+
+    await cache.store.unset('-internal/a');
+    await cache.store.unset('-internal/missing');
+
+    assert.strictEqual(await cache.store.isset('-internal/a'), false);
+    assert.strictEqual(await cache.store.isset('-internal/b'), true);
+  });
+
+  // Simulated so that every platform checks both behaviors.
+  describe('when a file is in use', function () {
+
+    const realPlatform = process.platform;
+    const setPlatform = value => Object.defineProperty(process, 'platform', { value });
+    const entry = data => Cacheism.Data.fromResponse(new Cacheism.Hit('-internal/cache', data));
+    const failure = code => Object.assign(new Error(code), { code });
+
+    afterEach(function () {
+      setPlatform(realPlatform);
+      mock.restoreAll();
+      mock.timers.reset();
+    });
+
+    // Fails the first calls with the given errors, then runs the real operation.
+    const failFirst = (name, errors) => {
+      const real = fsPromises[name];
+      return mock.method(fsPromises, name, async (...args) => {
+        if (errors.length > 0) {
+          throw errors.shift();
+        }
+        return real(...args);
+      });
+    };
+
+    it('should retry writes and reads on Windows', async function () {
+      setPlatform('win32');
+      failFirst('rename', [failure('EPERM'), failure('EACCES')]);
+      failFirst('readFile', [failure('EBUSY')]);
+
+      await cache.store.set(entry('live'));
+
+      assert.strictEqual((await cache.store.get('-internal/cache')).data, 'live');
+    });
+
+    it('should give up on Windows when the file stays in use', async function () {
+      setPlatform('win32');
+      await cache.store.set(entry('old'));
+      mock.timers.enable({ apis: ['Date'] });
+      const rename = mock.method(fsPromises, 'rename', async () => {
+        mock.timers.tick(500);
+        throw failure('EPERM');
+      });
+
+      await assert.rejects(cache.store.set(entry('new')), { code: 'EPERM' });
+
+      assert.ok(rename.mock.callCount() > 1);
+      assert.strictEqual((await cache.store.get('-internal/cache')).data, 'old');
+      assert.deepStrictEqual(fs.readdirSync(path.join(datadir, '-internal')), ['cache.json']);
+    });
+
+    it('should not retry other errors on Windows', async function () {
+      setPlatform('win32');
+      const readFile = failFirst('readFile', [new Error('no code')]);
+
+      await assert.rejects(cache.store.get('-internal/cache'), { message: 'no code' });
+      await assert.rejects(cache.store.get('-internal/cache'), { code: 'ENOENT' });
+
+      assert.strictEqual(readFile.mock.callCount(), 2);
+    });
+
+    it('should take turns on the same entry on Windows', async function () {
+      setPlatform('win32');
+      await cache.store.set(entry(0));
+      let active = 0;
+      let mostActive = 0;
+      for (const name of ['rename', 'readFile']) {
+        const real = fsPromises[name];
+        mock.method(fsPromises, name, async (...args) => {
+          mostActive = Math.max(mostActive, ++active);
+          try {
+            return await real(...args);
+          } finally {
+            active--;
+          }
+        });
+      }
+
+      await Promise.all([1, 2, 3, 4, 5].flatMap(i => [
+        cache.store.set(entry(i)),
+        cache.store.get('-internal/cache'),
+      ]));
+
+      assert.strictEqual(mostActive, 1);
+    });
+
+    it('should fail immediately on other platforms', async function () {
+      setPlatform('linux');
+      const rename = failFirst('rename', [failure('EPERM')]);
+
+      await assert.rejects(cache.store.set(entry('live')), { code: 'EPERM' });
+
+      assert.strictEqual(rename.mock.callCount(), 1);
     });
 
   });
